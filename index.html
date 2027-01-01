@@ -60,7 +60,7 @@ header.hero{padding:52px 50px;border-radius:30px}.hero p{max-width:62em;font-siz
 .bar,.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .bar{margin:30px 0 26px}.bar nav{margin:0}#tabs button{padding:11px 24px;font-weight:700}
 .panel{padding:30px;border-radius:30px;margin:0 0 30px}
-.filters{display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:16px;margin-top:16px}.filters>*{min-width:0;width:100%;padding:12px 20px;border-color:#fff}
+.filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:16px;margin-top:16px}.filters>*{min-width:0;width:100%;padding:12px 20px;border-color:#fff}
 .count{margin-bottom:16px;color:#64748b}#notice{color:var(--rose)}
 @media(max-width:700px){main{padding:16px}.top{padding:10px 16px}header.hero{padding:26px 20px}.filters{grid-template-columns:1fr}.panel{padding:18px}}
 #grid{grid-template-columns:1fr}
@@ -70,6 +70,11 @@ article img.cover{contain:size}
 article .body{padding:20px 24px;overflow-wrap:anywhere}
 @media(max-width:700px){article{grid-template-columns:110px minmax(0,1fr)}article .cover{min-height:180px;font-size:1rem;padding:8px}article img.cover{padding:0}article .body{padding:12px}}
 .filters select{padding-left:16px;padding-right:10px;text-overflow:clip}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.gchip{padding:6px 14px;border-radius:99px;border:1px solid #e5e7eb;background:#fff;cursor:pointer}
+.gchip.on{background:linear-gradient(135deg,#bae6fd,#fbcfe8);font-weight:700}
+.gchip.alt{border-style:dashed}
+.chk{display:inline-block!important;margin:6px 14px 0 0}
 .logo{overflow:hidden}.logo img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
@@ -89,8 +94,8 @@ article .body{padding:20px 24px;overflow-wrap:anywhere}
 <div class="bar"><nav class="row" id="tabs"></nav>
 <select id="status" aria-label="發布狀態" hidden><option value="">全部狀態</option><option value="pub">已發布</option><option value="draft">草稿</option></select></div>
 <div class="panel"><div class="head"><b><i class="ph ph-sliders-horizontal"></i> 進階搜尋</b><span><button id="manage" hidden>管理選項</button> <button id="clear">清除篩選</button></span></div>
-<div class="filters"><select id="cat" aria-label="分類"></select><select id="region" aria-label="地區"></select><select id="year" aria-label="年份"></select>
-<input type="search" id="q" placeholder="搜尋標題、作者、簡介、名言、地區、年份..."></div></div>
+<div class="filters"><select id="region" aria-label="地區"></select><select id="year" aria-label="年份"></select>
+<input type="search" id="q" placeholder="搜尋標題"></div><div id="gfilter" class="chips"></div></div>
 <div class="head count"><span id="count"></span><span id="notice" hidden><i class="ph ph-eye-slash"></i> 目前為精簡防雷檢視</span></div>
 <p id="msg" role="status" style="text-align:center"></p>
 <section id="grid"></section>
@@ -108,16 +113,18 @@ article .body{padding:20px 24px;overflow-wrap:anywhere}
 
 <dialog id="lists"><form method="dialog">
   <h3>管理選項</h3><p class="meta">每行一個選項，可以新增、刪除、調整順序。改名不會自動更新已經存在的作品。</p>
-  <label>分類<textarea id="lc" rows="4"></textarea></label>
+  <label>大分類（上方分頁）<textarea id="lc" rows="3"></textarea></label>
   <label>地區<textarea id="lr" rows="6"></textarea></label>
   <label>年份<textarea id="ly" rows="6"></textarea></label>
+  <div id="lg"></div>
   <button value="ok" class="primary">發布選項</button> <button value="no">取消</button>
 </form></dialog>
 
 <dialog id="editor"><form id="form">
   <h3>作品資料</h3>
   <label>名稱<input name="name" required></label>
-  <label>分類<select name="type"></select></label>
+  <label>大分類<select name="type"></select></label>
+  <fieldset style="border:0;padding:0;margin:8px 0 0"><legend>小分類（可多選）</legend><div id="gbox"></div></fieldset>
   <label>地區<select name="region"></select></label>
   <label>發布年份<select name="year"></select></label>
   <label>推薦星星<select name="stars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
@@ -149,17 +156,30 @@ let data=sample, drafts=store.get('drafts',{}), admin=false, gh=null, tab='全�
 
 const opts=(list,all)=>(all?`<option value="">${all}</option>`:'')+list.map(v=>`<option>${v}</option>`).join('');
 const f=$('#form').elements;
-const DEF={cats:['小說','電視劇','電影'],regions:REGIONS,years:YEARS};
+const DEF={cats:['小說','電視劇','電影','影集'],regions:REGIONS,years:YEARS};
 const L=k=>data[k]?.length?data[k]:DEF[k];
+const DEFG={小說:['愛情','奇幻','懸疑推理','科幻','武俠古裝','都市','校園','歷史'],電視劇:['愛情','奇幻','懸疑推理','科幻','古裝','職場','校園','家庭'],電影:['愛情','奇幻','懸疑推理','科幻','動作','喜劇','動畫','劇情'],影集:['愛情','奇幻','懸疑推理','科幻','古裝','職場','校園','家庭']};
+const G=c=>(data.genres&&data.genres[c])||DEFG[c]||[];
+const gsel=new Set();let gmode='any';
+function drawGF(){
+  const ct=tab!=='全部作品'?tab:'',gl=ct?G(ct):[...new Set(L('cats').flatMap(G))];
+  [...gsel].forEach(g=>{if(!gl.includes(g))gsel.delete(g)});
+  $('#gfilter').innerHTML=gl.length?`<b>小分類（可多選）</b>`+gl.map(g=>`<button type="button" class="gchip ${gsel.has(g)?'on':''}" data-g="${esc(g)}" aria-pressed="${gsel.has(g)}">${esc(g)}</button>`).join('')+`<button type="button" id="gmode" class="gchip alt">符合：${gmode==='all'?'全部':'任一'}</button>`:'';
+}
+function drawG(sel){
+  const cur=sel||[...document.querySelectorAll('#gbox input:checked')].map(x=>x.value),t=f.type.value,base=G(t),list=[...base,...cur.filter(v=>!base.includes(v))];
+  $('#gbox').innerHTML=list.map(v=>`<label class="chk"><input type="checkbox" name="genre" value="${esc(v)}" ${cur.includes(v)?'checked':''}> ${esc(v)}</label>`).join('')||'<span class="meta">這個大分類還沒有小分類，可以在「管理選項」新增。</span>';
+}
 const oe=(list,all)=>(all?`<option value="">${all}</option>`:'')+list.map(v=>`<option>${esc(v)}</option>`).join('');
 function lists(){
-  const S=['#cat','#region','#year'],keep=S.map(s=>$(s).value);
-  $('#cat').innerHTML=oe(L('cats'),'分類');$('#region').innerHTML=oe(L('regions'),'地區');$('#year').innerHTML=oe(L('years'),'年份');
+  const S=['#region','#year'],keep=S.map(s=>$(s).value);
+  $('#region').innerHTML=oe(L('regions'),'地區');$('#year').innerHTML=oe(L('years'),'年份');
   S.forEach((s,i)=>$(s).value=keep[i]);
   f.type.innerHTML=oe(L('cats'));f.region.innerHTML=oe(L('regions'));f.year.innerHTML=oe(L('years'));
   $('#manage').hidden=!admin;
   $('.logo').innerHTML=data.avatar?`<img src="${esc(data.avatar)}" alt="">`:'<i class="ph ph-sparkle"></i>';
   (document.querySelector('link[rel=icon]')||document.head.appendChild(Object.assign(document.createElement('link'),{rel:'icon'}))).href=data.avatar||'data:,';
+  drawGF();
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const say=t=>$('#msg').textContent=t;
@@ -171,17 +191,17 @@ function render(){lists();
   $('#desc').textContent=data.desc;
   $('#heroView').hidden=admin; $('#heroEdit').hidden=$('#add').hidden=!admin;
   $('#admin').innerHTML=admin?'<i class="ph ph-sign-out"></i> 登出':'<i class="ph ph-lock-key"></i> 管理員登入';
-  $('#tabs').innerHTML=['全部作品',...L('cats')].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${{小說:'<i class="ph ph-book-open"></i> ',電視劇:'<i class="ph ph-television"></i> ',電影:'<i class="ph ph-film-strip"></i> '}[t]||''}${t}</button>`).join('');
+  $('#tabs').innerHTML=['全部作品',...L('cats')].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${{小說:'<i class="ph ph-book-open"></i> ',電視劇:'<i class="ph ph-television"></i> ',電影:'<i class="ph ph-film-strip"></i> ',影集:'<i class="ph ph-monitor-play"></i> '}[t]||''}${t}</button>`).join('');
   const map=new Map(data.items.map(i=>[i.id,i]));
   if(admin)Object.values(drafts).forEach(d=>map.set(d.id,{...d,isDraft:true}));
   const q=$('#q').value.trim().toLowerCase(), simple=$('#simple').checked;
   const list=[...map.values()].reverse().filter(i=>
     (tab==='全部作品'||i.type===tab)&&
     (!admin||!$('#status').value||($('#status').value==='draft')===!!i.isDraft)&&
-    (!$('#cat').value||i.type===$('#cat').value)&&
+    (!gsel.size||[...gsel][gmode==='all'?'every':'some'](g=>(i.genres||[]).includes(g)))&&
     (!$('#region').value||i.region===$('#region').value)&&
     (!$('#year').value||i.year===$('#year').value)&&
-    [i.name,i.author,i.summary,...(simple?[]:[i.reason,i.quote])].join(' ').toLowerCase().includes(q));
+    i.name.toLowerCase().includes(q));
   $('#count').textContent=`共找到 ${list.length} 部作品`;$('#notice').hidden=!simple;
   $('#grid').innerHTML=list.map(i=>`<article>
     ${i.cover?`<img class="cover" src="${esc(i.cover)}" alt="${esc(i.name)}封面">`:`<div class="cover">${esc(i.name)}</div>`}
@@ -189,7 +209,7 @@ function render(){lists();
       ${i.isDraft?'<span class="draft">草稿，只有你看得到</span>':''}
       <h3>${esc(i.name)}</h3>
       <div class="stars" aria-label="${+i.stars} 顆星">${'★'.repeat(+i.stars)}${'☆'.repeat(5-i.stars)}</div>
-      <div class="meta">${esc(i.type)}｜${esc(i.region)}｜${esc(i.year)}${i.type==='小說'&&i.author?`<br>作者：${esc(i.author)}`:''}</div>
+      <div class="meta">${esc(i.type)}｜${esc(i.region)}｜${esc(i.year)}${i.genres?.length?`<br>${i.genres.map(esc).join('、')}`:''}${i.type==='小說'&&i.author?`<br>作者：${esc(i.author)}`:''}</div>
       <p class="text">${esc(i.summary)}</p>
       ${/^https?:\/\//i.test(i.link)?`<a href="${esc(i.link)}" target="_blank" rel="noopener">前往觀看</a>`:''}
       ${!simple&&i.reason?`<p class="text"><b>喜歡的原因</b><br>${esc(i.reason)}</p>`:''}
@@ -235,6 +255,7 @@ function openEditor(item){
   editing=item?.id||Date.now().toString(36); cover='';
   $('#form').reset();
   if(item)for(const k in item)if(f[k]){if(f[k].tagName==='SELECT'&&!Array.from(f[k].options).some(o=>o.value===item[k]))f[k].add(new Option(item[k]));f[k].value=item[k]}
+  drawG(item?.genres||[]);
   $('#editor').showModal();
 }
 // 上傳的圖片自動縮小
@@ -247,7 +268,7 @@ $('#file').onchange=async e=>{
 };
 $('#form').onsubmit=async e=>{
   e.preventDefault();
-  const item={...Object.fromEntries(new FormData(e.target)),id:editing};
+  const fd=new FormData(e.target),item={...Object.fromEntries(fd),id:editing,genres:fd.getAll('genre')};delete item.genre;
   if(cover&&!item.cover)item.cover=cover;
   drafts[item.id]=item;
   const saved=store.set('drafts',drafts);
@@ -259,8 +280,8 @@ $('#form').onsubmit=async e=>{
 $('#cancel').onclick=()=>$('#editor').close();
 $('#add').onclick=()=>openEditor();
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}};
-$('#clear').onclick=()=>{['#cat','#region','#year','#q','#status'].forEach(s=>$(s).value='');tab='全部作品';render()};
-['#status','#cat','#region','#year','#q','#simple'].forEach(s=>$(s).oninput=render);
+$('#clear').onclick=()=>{['#region','#year','#q','#status'].forEach(s=>$(s).value='');gsel.clear();tab='全部作品';render()};
+['#status','#region','#year','#q','#simple'].forEach(s=>$(s).oninput=render);
 $('#grid').onclick=async e=>{
   const b=e.target, id=b.dataset.edit||b.dataset.del;if(!id)return;
   if(b.dataset.edit)return openEditor(drafts[id]||data.items.find(i=>i.id===id));
@@ -276,11 +297,14 @@ $('#avIn').onchange=async e=>{
   av=c.toDataURL('image/jpeg',.85);say('頭貼已選好，按「發布首頁文字」才會生效。');
 };
 $('#saveHero').onclick=()=>{const tag=$('#gIn').value,title=$('#tIn').value,desc=$('#dIn').value,a=av;commit(d=>Object.assign(d,{tag,title,desc},a?{avatar:a}:{}));av=null;$('#avIn').value=''};
-$('#manage').onclick=()=>{$('#lc').value=L('cats').join('\n');$('#lr').value=L('regions').join('\n');$('#ly').value=L('years').join('\n');$('#lists').returnValue='';$('#lists').showModal()};
+$('#manage').onclick=()=>{$('#lc').value=L('cats').join('\n');$('#lr').value=L('regions').join('\n');$('#ly').value=L('years').join('\n');$('#lg').innerHTML=L('cats').map(c=>`<label>小分類：${esc(c)}（每行一個）<textarea data-c="${esc(c)}" rows="4">${esc(G(c).join('\n'))}</textarea></label>`).join('');$('#lists').returnValue='';$('#lists').showModal()}
+$('#gfilter').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='gmode')gmode=gmode==='all'?'any':'all';else if(b.dataset.g)gsel.has(b.dataset.g)?gsel.delete(b.dataset.g):gsel.add(b.dataset.g);render()};
+f.type.onchange=()=>drawG();;
 $('#lists').onclose=()=>{
   if($('#lists').returnValue!=='ok')return;
   const g=id=>[...new Set($(id).value.split('\n').map(s=>s.trim()).filter(Boolean))];
-  commit(d=>Object.assign(d,{cats:g('#lc'),regions:g('#lr'),years:g('#ly')}));
+  const genres={};document.querySelectorAll('#lg textarea').forEach(t=>genres[t.dataset.c]=[...new Set(t.value.split('\n').map(s=>s.trim()).filter(Boolean))]);
+  commit(d=>Object.assign(d,{cats:g('#lc'),regions:g('#lr'),years:g('#ly'),genres}));
 };
 $('#admin').onclick=()=>{
   if(admin){admin=false;gh=null;say('');return render()}
