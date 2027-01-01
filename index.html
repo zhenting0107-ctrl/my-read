@@ -60,7 +60,7 @@ header.hero{padding:52px 50px;border-radius:30px}.hero p{max-width:62em;font-siz
 .bar,.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .bar{margin:30px 0 26px}.bar nav{margin:0}#tabs button{padding:11px 24px;font-weight:700}
 .panel{padding:30px;border-radius:30px;margin:0 0 30px}
-.filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:16px;margin-top:16px}.filters>*{min-width:0;width:100%;padding:12px 20px;border-color:#fff}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:16px;margin-top:16px}.filters>*{min-width:0;width:100%;padding:12px 20px;border-color:#fff}
 .count{margin-bottom:16px;color:#64748b}#notice{color:var(--rose)}
 @media(max-width:700px){main{padding:16px}.top{padding:10px 16px}header.hero{padding:26px 20px}.filters{grid-template-columns:1fr}.panel{padding:18px}}
 #grid{grid-template-columns:1fr}
@@ -69,6 +69,8 @@ article .cover{height:100%;min-height:300px;aspect-ratio:auto}
 article img.cover{contain:size}
 article .body{padding:20px 24px;overflow-wrap:anywhere}
 @media(max-width:700px){article{grid-template-columns:110px minmax(0,1fr)}article .cover{min-height:180px;font-size:1rem;padding:8px}article img.cover{padding:0}article .body{padding:12px}}
+.filters select{padding-left:16px;padding-right:10px;text-overflow:clip}
+.logo{overflow:hidden}.logo img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -80,13 +82,14 @@ article .body{padding:20px 24px;overflow-wrap:anywhere}
   <div id="heroView"><span class="tag" id="tag"></span><h1 id="title"></h1><p id="desc"></p></div>
   <div id="heroEdit" hidden>
     <input id="gIn" aria-label="小標語"><input id="tIn" aria-label="網站標題"><textarea id="dIn" rows="3" aria-label="網站說明"></textarea>
+    <label>網頁頭貼（選填，選好後按「發布首頁文字」才會生效）<input type="file" id="avIn" accept="image/*"></label>
     <button id="saveHero">發布首頁文字</button>
   </div>
 </header>
 <div class="bar"><nav class="row" id="tabs"></nav>
 <select id="status" aria-label="發布狀態" hidden><option value="">全部狀態</option><option value="pub">已發布</option><option value="draft">草稿</option></select></div>
-<div class="panel"><div class="head"><b><i class="ph ph-sliders-horizontal"></i> 進階搜尋</b><button id="clear">清除篩選</button></div>
-<div class="filters"><select id="region" aria-label="地區"></select><select id="year" aria-label="年份"></select>
+<div class="panel"><div class="head"><b><i class="ph ph-sliders-horizontal"></i> 進階搜尋</b><span><button id="manage" hidden>管理選項</button> <button id="clear">清除篩選</button></span></div>
+<div class="filters"><select id="cat" aria-label="分類"></select><select id="region" aria-label="地區"></select><select id="year" aria-label="年份"></select>
 <input type="search" id="q" placeholder="搜尋標題、作者、簡介、名言、地區、年份..."></div></div>
 <div class="head count"><span id="count"></span><span id="notice" hidden><i class="ph ph-eye-slash"></i> 目前為精簡防雷檢視</span></div>
 <p id="msg" role="status" style="text-align:center"></p>
@@ -103,10 +106,18 @@ article .body{padding:20px 24px;overflow-wrap:anywhere}
   <button value="ok" class="primary">登入</button> <button value="no">取消</button>
 </form></dialog>
 
+<dialog id="lists"><form method="dialog">
+  <h3>管理選項</h3><p class="meta">每行一個選項，可以新增、刪除、調整順序。改名不會自動更新已經存在的作品。</p>
+  <label>分類<textarea id="lc" rows="4"></textarea></label>
+  <label>地區<textarea id="lr" rows="6"></textarea></label>
+  <label>年份<textarea id="ly" rows="6"></textarea></label>
+  <button value="ok" class="primary">發布選項</button> <button value="no">取消</button>
+</form></dialog>
+
 <dialog id="editor"><form id="form">
   <h3>作品資料</h3>
   <label>名稱<input name="name" required></label>
-  <label>分類<select name="type"><option>小說</option><option>電視劇</option><option>電影</option></select></label>
+  <label>分類<select name="type"></select></label>
   <label>地區<select name="region"></select></label>
   <label>發布年份<select name="year"></select></label>
   <label>推薦星星<select name="stars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
@@ -137,27 +148,37 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 let data=sample, drafts=store.get('drafts',{}), admin=false, gh=null, tab='全部作品', editing=null, cover='';
 
 const opts=(list,all)=>(all?`<option value="">${all}</option>`:'')+list.map(v=>`<option>${v}</option>`).join('');
-$('#region').innerHTML=opts(REGIONS,'所有地區');
-$('#year').innerHTML=opts(YEARS,'所有年份');
 const f=$('#form').elements;
-f.region.innerHTML=opts(REGIONS);f.year.innerHTML=opts(YEARS);
+const DEF={cats:['小說','電視劇','電影'],regions:REGIONS,years:YEARS};
+const L=k=>data[k]?.length?data[k]:DEF[k];
+const oe=(list,all)=>(all?`<option value="">${all}</option>`:'')+list.map(v=>`<option>${esc(v)}</option>`).join('');
+function lists(){
+  const S=['#cat','#region','#year'],keep=S.map(s=>$(s).value);
+  $('#cat').innerHTML=oe(L('cats'),'分類');$('#region').innerHTML=oe(L('regions'),'地區');$('#year').innerHTML=oe(L('years'),'年份');
+  S.forEach((s,i)=>$(s).value=keep[i]);
+  f.type.innerHTML=oe(L('cats'));f.region.innerHTML=oe(L('regions'));f.year.innerHTML=oe(L('years'));
+  $('#manage').hidden=!admin;
+  $('.logo').innerHTML=data.avatar?`<img src="${esc(data.avatar)}" alt="">`:'<i class="ph ph-sparkle"></i>';
+  (document.querySelector('link[rel=icon]')||document.head.appendChild(Object.assign(document.createElement('link'),{rel:'icon'}))).href=data.avatar||'data:,';
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const say=t=>$('#msg').textContent=t;
 
-function render(){
+function render(){lists();
   $('#title').textContent=document.title=data.title;
   $('#tag').textContent=data.tag??sample.tag;
   $('#status').hidden=!admin;
   $('#desc').textContent=data.desc;
   $('#heroView').hidden=admin; $('#heroEdit').hidden=$('#add').hidden=!admin;
   $('#admin').innerHTML=admin?'<i class="ph ph-sign-out"></i> 登出':'<i class="ph ph-lock-key"></i> 管理員登入';
-  $('#tabs').innerHTML=['全部作品','小說','電視劇','電影'].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${{小說:'<i class="ph ph-book-open"></i> ',電視劇:'<i class="ph ph-television"></i> ',電影:'<i class="ph ph-film-strip"></i> '}[t]||''}${t}</button>`).join('');
+  $('#tabs').innerHTML=['全部作品',...L('cats')].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${{小說:'<i class="ph ph-book-open"></i> ',電視劇:'<i class="ph ph-television"></i> ',電影:'<i class="ph ph-film-strip"></i> '}[t]||''}${t}</button>`).join('');
   const map=new Map(data.items.map(i=>[i.id,i]));
   if(admin)Object.values(drafts).forEach(d=>map.set(d.id,{...d,isDraft:true}));
   const q=$('#q').value.trim().toLowerCase(), simple=$('#simple').checked;
   const list=[...map.values()].reverse().filter(i=>
     (tab==='全部作品'||i.type===tab)&&
     (!admin||!$('#status').value||($('#status').value==='draft')===!!i.isDraft)&&
+    (!$('#cat').value||i.type===$('#cat').value)&&
     (!$('#region').value||i.region===$('#region').value)&&
     (!$('#year').value||i.year===$('#year').value)&&
     [i.name,i.author,i.summary,...(simple?[]:[i.reason,i.quote])].join(' ').toLowerCase().includes(q));
@@ -213,7 +234,7 @@ const put=item=>d=>{const n=d.items.findIndex(i=>i.id===item.id);n<0?d.items.pus
 function openEditor(item){
   editing=item?.id||Date.now().toString(36); cover='';
   $('#form').reset();
-  if(item)for(const k in item)if(f[k])f[k].value=item[k];
+  if(item)for(const k in item)if(f[k]){if(f[k].tagName==='SELECT'&&!Array.from(f[k].options).some(o=>o.value===item[k]))f[k].add(new Option(item[k]));f[k].value=item[k]}
   $('#editor').showModal();
 }
 // 上傳的圖片自動縮小
@@ -238,8 +259,8 @@ $('#form').onsubmit=async e=>{
 $('#cancel').onclick=()=>$('#editor').close();
 $('#add').onclick=()=>openEditor();
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}};
-$('#clear').onclick=()=>{['#region','#year','#q','#status'].forEach(s=>$(s).value='');tab='全部作品';render()};
-['#status','#region','#year','#q','#simple'].forEach(s=>$(s).oninput=render);
+$('#clear').onclick=()=>{['#cat','#region','#year','#q','#status'].forEach(s=>$(s).value='');tab='全部作品';render()};
+['#status','#cat','#region','#year','#q','#simple'].forEach(s=>$(s).oninput=render);
 $('#grid').onclick=async e=>{
   const b=e.target, id=b.dataset.edit||b.dataset.del;if(!id)return;
   if(b.dataset.edit)return openEditor(drafts[id]||data.items.find(i=>i.id===id));
@@ -247,7 +268,20 @@ $('#grid').onclick=async e=>{
   if(data.items.some(i=>i.id===id)&&!await commit(d=>d.items=d.items.filter(i=>i.id!==id)))return;
   delete drafts[id];store.set('drafts',drafts);render();
 };
-$('#saveHero').onclick=()=>{const tag=$('#gIn').value,title=$('#tIn').value,desc=$('#dIn').value;commit(d=>Object.assign(d,{tag,title,desc}))};
+let av=null;
+$('#avIn').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const im=await createImageBitmap(file),s=Math.min(im.width,im.height),c=document.createElement('canvas');
+  c.width=c.height=160;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);
+  av=c.toDataURL('image/jpeg',.85);say('頭貼已選好，按「發布首頁文字」才會生效。');
+};
+$('#saveHero').onclick=()=>{const tag=$('#gIn').value,title=$('#tIn').value,desc=$('#dIn').value,a=av;commit(d=>Object.assign(d,{tag,title,desc},a?{avatar:a}:{}));av=null;$('#avIn').value=''};
+$('#manage').onclick=()=>{$('#lc').value=L('cats').join('\n');$('#lr').value=L('regions').join('\n');$('#ly').value=L('years').join('\n');$('#lists').returnValue='';$('#lists').showModal()};
+$('#lists').onclose=()=>{
+  if($('#lists').returnValue!=='ok')return;
+  const g=id=>[...new Set($(id).value.split('\n').map(s=>s.trim()).filter(Boolean))];
+  commit(d=>Object.assign(d,{cats:g('#lc'),regions:g('#lr'),years:g('#ly')}));
+};
 $('#admin').onclick=()=>{
   if(admin){admin=false;gh=null;say('');return render()}
   const saved=store.get('repo',{});$('#owner').value=saved.owner||'';$('#repo').value=saved.repo||'';
