@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光影與墨跡</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet">
+<style>
+:root{--blue:#dcedfb;--pink:#fde3ec;--ink:#26304f;--rose:#a93f6b;--card:#ffffffd9}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.7 "Noto Sans TC",sans-serif;background:linear-gradient(160deg,var(--blue),#f8f4fc 50%,var(--pink)) fixed}
+main{max-width:1100px;margin:auto;padding:16px}
+h1,h3{font-family:"Noto Serif TC",serif;margin:0}
+button,input,select,textarea{font:inherit;color:var(--ink);border:1px solid #b9c4e4;border-radius:10px;padding:7px 12px;background:#fff}
+button{cursor:pointer}
+button.on,.primary{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--rose)}
+.hero{width:100%;text-align:center;background:var(--card);border:1px solid #fff;border-radius:28px;padding:28px 18px;box-shadow:0 10px 40px #9fb6e044}
+.hero h1{font-size:clamp(1.7rem,5vw,2.6rem)}
+.hero p{white-space:pre-wrap;margin:8px 0 0}
+.hero input,.hero textarea{width:100%;margin-top:8px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.row input[type=search]{flex:1;min-width:180px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+article{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.cover{aspect-ratio:2/3;width:100%;object-fit:cover;display:grid;place-items:center;background:linear-gradient(var(--blue),var(--pink));font:700 1.4rem "Noto Serif TC",serif;padding:16px;text-align:center}
+.body{padding:14px}
+.stars{color:var(--rose);letter-spacing:2px}
+.meta{font-size:.85rem}
+.text{white-space:pre-wrap;margin:6px 0}
+blockquote{margin:8px 0;padding:8px 12px;background:var(--pink);border-radius:10px;white-space:pre-wrap}
+a{color:var(--rose);font-weight:700}
+.draft{background:#fff1b8;border-radius:8px;padding:0 8px;font-size:.8rem}
+dialog{width:min(560px,94vw);border:0;border-radius:20px;color:var(--ink)}
+dialog label{display:block;margin-top:8px}
+dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%}
+[hidden]{display:none!important}
+header.hero,article,.panel{background:#ffffffad;backdrop-filter:blur(14px);border:1px solid #fff;box-shadow:0 10px 30px -10px #94a3b855}
+body{background:radial-gradient(circle at 0 0,#bae6fd,transparent 35%),radial-gradient(circle at 100% 100%,#fbcfe8,transparent 40%),linear-gradient(135deg,#e0f2fe,#f5f3ff 45%,#fce7f3) fixed}
+header.hero{text-align:left;border-radius:24px;padding:32px}
+.hero input,.hero textarea{text-align:left}
+.tag{display:inline-block;background:#fff;border-radius:99px;padding:2px 14px;font-size:.8rem;margin:0 0 10px}
+nav.row{justify-content:flex-start}
+button,select,input[type=search]{border-radius:99px}
+.panel{border-radius:24px;padding:4px 16px;margin-bottom:18px}
+article{border-radius:24px}
+article .cover{aspect-ratio:auto;height:224px}
+footer{text-align:center;font-size:.8rem;padding:24px}
+main{max-width:1560px;padding:50px 50px 16px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 50px;background:#ffffffb8;backdrop-filter:blur(14px);box-shadow:0 1px 6px #94a3b833}
+.brand,.acts{display:flex;align-items:center;gap:12px}
+.brand b{display:block;font:700 1.35rem/1.3 "Noto Serif TC",serif}.brand small{color:#64748b}
+.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:16px;font-size:1.4rem;background:linear-gradient(135deg,#bae6fd,#fbcfe8)}
+.pill{background:#fff;border:2px solid #fff;border-radius:99px;padding:8px 18px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #94a3b833}
+.pill input{position:absolute;opacity:0}.pill span::after{content:"關";font-size:.75rem;background:#e2e8f0;border-radius:99px;padding:2px 8px}
+.pill:has(:checked){border-color:#fbcfe8}.pill:has(:checked) span::after{content:"開";background:#fbcfe8}
+.pill:focus-within{outline:3px solid var(--rose)}
+header.hero{padding:52px 50px;border-radius:30px}.hero p{max-width:62em;font-size:1.15rem}
+.bar,.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.bar{margin:30px 0 26px}.bar nav{margin:0}#tabs button{padding:11px 24px;font-weight:700}
+.panel{padding:30px;border-radius:30px;margin:0 0 30px}
+.filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:16px;margin-top:16px}.filters>*{min-width:0;width:100%;padding:12px 20px;border-color:#fff}
+.count{margin-bottom:16px;color:#64748b}#notice{color:var(--rose)}
+@media(max-width:700px){main{padding:16px}.top{padding:10px 16px}header.hero{padding:26px 20px}.filters{grid-template-columns:1fr}.panel{padding:18px}}
+#grid{grid-template-columns:1fr}
+article{display:grid;grid-template-columns:220px minmax(0,1fr)}
+article .cover{height:100%;min-height:300px;aspect-ratio:auto}
+article img.cover{contain:size}
+article .body{padding:20px 24px;overflow-wrap:anywhere}
+@media(max-width:700px){article{grid-template-columns:110px minmax(0,1fr)}article .cover{min-height:180px;font-size:1rem;padding:8px}article img.cover{padding:0}article .body{padding:12px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="brand"><span class="logo"><i class="ph ph-sparkle"></i></span><div><b>光影與墨跡</b><small>Light &amp; Ink・閱聽紀錄誌</small></div></div>
+<div class="acts"><label class="pill"><i class="ph ph-eye-slash"></i> 只看簡介 <input type="checkbox" id="simple"><span></span></label>
+<button id="add" class="primary" hidden><i class="ph ph-plus-circle"></i> 新增作品</button><button id="admin" class="pill"></button></div></div>
+<main>
+<header class="hero">
+  <div id="heroView"><span class="tag" id="tag"></span><h1 id="title"></h1><p id="desc"></p></div>
+  <div id="heroEdit" hidden>
+    <input id="gIn" aria-label="小標語"><input id="tIn" aria-label="網站標題"><textarea id="dIn" rows="3" aria-label="網站說明"></textarea>
+    <button id="saveHero">發布首頁文字</button>
+  </div>
+</header>
+<div class="bar"><nav class="row" id="tabs"></nav>
+<select id="status" aria-label="發布狀態" hidden><option value="">全部狀態</option><option value="pub">已發布</option><option value="draft">草稿</option></select></div>
+<div class="panel"><div class="head"><b><i class="ph ph-sliders-horizontal"></i> 進階搜尋</b><button id="clear">清除篩選</button></div>
+<div class="filters"><select id="region" aria-label="地區"></select><select id="year" aria-label="年份"></select>
+<input type="search" id="q" placeholder="搜尋標題、作者、簡介、名言、地區、年份..."></div></div>
+<div class="head count"><span id="count"></span><span id="notice" hidden><i class="ph ph-eye-slash"></i> 目前為精簡防雷檢視</span></div>
+<p id="msg" role="status" style="text-align:center"></p>
+<section id="grid"></section>
+<footer>© 2027 光影與墨跡</footer>
+</main>
+
+<dialog id="login"><form method="dialog">
+  <h3>管理員登入</h3>
+  <label>GitHub 帳號<input id="owner"></label>
+  <label>儲存庫名稱<input id="repo"></label>
+  <label>存取權杖（Token）<input id="token" type="password"></label>
+  <p class="meta">三欄都留空會進入試用模式，變更只存在這台裝置。</p>
+  <button value="ok" class="primary">登入</button> <button value="no">取消</button>
+</form></dialog>
+
+<dialog id="editor"><form id="form">
+  <h3>作品資料</h3>
+  <label>名稱<input name="name" required></label>
+  <label>分類<select name="type"><option>小說</option><option>電視劇</option><option>電影</option></select></label>
+  <label>地區<select name="region"></select></label>
+  <label>發布年份<select name="year"></select></label>
+  <label>推薦星星<select name="stars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
+  <label>作者（小說）<input name="author"></label>
+  <label>上傳封面／海報<input type="file" id="file" accept="image/*"></label>
+  <label>或貼上圖片網址<input name="cover"></label>
+  <label>觀看連結<input name="link" type="url"></label>
+  <label>內容簡介<textarea name="summary" rows="3"></textarea></label>
+  <label>喜歡的原因<textarea name="reason" rows="3"></textarea></label>
+  <label>名場面／名言佳句<textarea name="quote" rows="3"></textarea></label>
+  <div class="row">
+    <button value="draft">存成草稿</button>
+    <button value="publish" class="primary">發布</button>
+    <button type="button" id="cancel">取消</button>
+  </div>
+</form></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const REGIONS=['台灣','日本','韓國','泰國','歐美','其他地區'];
+const YEARS=[];for(let y=new Date().getFullYear();y>=2000;y--)YEARS.push(String(y));YEARS.push('其他年份');
+const sample={tag:'收藏每一個令人心動的故事',title:'光影與墨跡',desc:'記錄每一段心動的故事、微光與台詞。這裡收藏了我喜歡的小說、電視劇與電影，願與你分享那些難以忘懷的瞬間。',items:[
+ {id:'1',name:'解憂雜貨店',type:'小說',region:'日本',year:'2012',stars:'5',author:'東野圭吾',summary:'一間能回覆煩惱信件的雜貨店，串起不同時空的人生。',reason:'（範例，請改成你的心得）'},
+ {id:'2',name:'想見你',type:'電視劇',region:'台灣',year:'2019',stars:'5',summary:'一段跨越時空、結合愛情與懸疑的故事。',reason:'（範例，請改成你的心得）'},
+ {id:'3',name:'你的名字。',type:'電影',region:'日本',year:'2016',stars:'5',summary:'兩位素未謀面的高中生在夢中交換身體。',reason:'（範例，請改成你的心得）'}]};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+let data=sample, drafts=store.get('drafts',{}), admin=false, gh=null, tab='全部作品', editing=null, cover='';
+
+const opts=(list,all)=>(all?`<option value="">${all}</option>`:'')+list.map(v=>`<option>${v}</option>`).join('');
+$('#region').innerHTML=opts(REGIONS,'所有地區');
+$('#year').innerHTML=opts(YEARS,'所有年份');
+const f=$('#form').elements;
+f.region.innerHTML=opts(REGIONS);f.year.innerHTML=opts(YEARS);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const say=t=>$('#msg').textContent=t;
+
+function render(){
+  $('#title').textContent=document.title=data.title;
+  $('#tag').textContent=data.tag??sample.tag;
+  $('#status').hidden=!admin;
+  $('#desc').textContent=data.desc;
+  $('#heroView').hidden=admin; $('#heroEdit').hidden=$('#add').hidden=!admin;
+  $('#admin').innerHTML=admin?'<i class="ph ph-sign-out"></i> 登出':'<i class="ph ph-lock-key"></i> 管理員登入';
+  $('#tabs').innerHTML=['全部作品','小說','電視劇','電影'].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${{小說:'<i class="ph ph-book-open"></i> ',電視劇:'<i class="ph ph-television"></i> ',電影:'<i class="ph ph-film-strip"></i> '}[t]||''}${t}</button>`).join('');
+  const map=new Map(data.items.map(i=>[i.id,i]));
+  if(admin)Object.values(drafts).forEach(d=>map.set(d.id,{...d,isDraft:true}));
+  const q=$('#q').value.trim().toLowerCase(), simple=$('#simple').checked;
+  const list=[...map.values()].reverse().filter(i=>
+    (tab==='全部作品'||i.type===tab)&&
+    (!admin||!$('#status').value||($('#status').value==='draft')===!!i.isDraft)&&
+    (!$('#region').value||i.region===$('#region').value)&&
+    (!$('#year').value||i.year===$('#year').value)&&
+    [i.name,i.author,i.summary,...(simple?[]:[i.reason,i.quote])].join(' ').toLowerCase().includes(q));
+  $('#count').textContent=`共找到 ${list.length} 部作品`;$('#notice').hidden=!simple;
+  $('#grid').innerHTML=list.map(i=>`<article>
+    ${i.cover?`<img class="cover" src="${esc(i.cover)}" alt="${esc(i.name)}封面">`:`<div class="cover">${esc(i.name)}</div>`}
+    <div class="body">
+      ${i.isDraft?'<span class="draft">草稿，只有你看得到</span>':''}
+      <h3>${esc(i.name)}</h3>
+      <div class="stars" aria-label="${+i.stars} 顆星">${'★'.repeat(+i.stars)}${'☆'.repeat(5-i.stars)}</div>
+      <div class="meta">${esc(i.type)}｜${esc(i.region)}｜${esc(i.year)}${i.type==='小說'&&i.author?`<br>作者：${esc(i.author)}`:''}</div>
+      <p class="text">${esc(i.summary)}</p>
+      ${/^https?:\/\//i.test(i.link)?`<a href="${esc(i.link)}" target="_blank" rel="noopener">前往觀看</a>`:''}
+      ${!simple&&i.reason?`<p class="text"><b>喜歡的原因</b><br>${esc(i.reason)}</p>`:''}
+      ${!simple&&i.quote?`<blockquote>${esc(i.quote)}</blockquote>`:''}
+      ${admin?`<div class="row"><button data-edit="${esc(i.id)}">編輯</button><button data-del="${esc(i.id)}">刪除</button></div>`:''}
+    </div></article>`).join('')||'<p>找不到作品，換個篩選條件試試。</p>';
+}
+
+// GitHub 讀寫 data.json
+async function api(accept,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/data.json`,
+    {...opt,cache:'no-store',headers:{Authorization:`Bearer ${gh.token}`,Accept:accept}});
+  if(r.status===404&&!opt.method)return null;
+  if(!r.ok)throw new Error(r.status);
+  return r;
+}
+async function pull(){
+  const meta=await api('application/vnd.github+json');
+  if(!meta)return {data:structuredClone({...sample,items:[]})};
+  const raw=await api('application/vnd.github.raw+json');
+  return {sha:(await meta.json()).sha,data:await raw.json()};
+}
+function b64(s){let out='';for(const b of new TextEncoder().encode(s))out+=String.fromCharCode(b);return btoa(out)}
+async function commit(change){
+  try{
+    say('儲存中…');
+    if(gh){
+      const cur=await pull();change(cur.data);
+      await api('application/vnd.github+json',{method:'PUT',body:JSON.stringify({message:'更新書櫃',content:b64(JSON.stringify(cur.data)),sha:cur.sha})});
+      data=cur.data; say('已發布，訪客約 1–2 分鐘後看得到。');
+    }else{
+      const next=structuredClone(data);change(next);
+      if(!store.set('demo',next))throw new Error('瀏覽器空間不足或被封鎖');
+      data=next; say('試用模式：已存在這台裝置。');
+    }
+    return true;
+  }catch(e){say('儲存失敗，請檢查權杖與儲存庫名稱（'+e.message+'）');return false}
+  finally{render()}
+}
+const put=item=>d=>{const n=d.items.findIndex(i=>i.id===item.id);n<0?d.items.push(item):d.items[n]=item};
+
+function openEditor(item){
+  editing=item?.id||Date.now().toString(36); cover='';
+  $('#form').reset();
+  if(item)for(const k in item)if(f[k])f[k].value=item[k];
+  $('#editor').showModal();
+}
+// 上傳的圖片自動縮小
+$('#file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const img=await createImageBitmap(file), c=document.createElement('canvas');
+  c.width=Math.min(400,img.width);c.height=img.height*c.width/img.width;
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  cover=c.toDataURL('image/jpeg',.8);f.cover.value=cover;
+};
+$('#form').onsubmit=async e=>{
+  e.preventDefault();
+  const item={...Object.fromEntries(new FormData(e.target)),id:editing};
+  if(cover&&!item.cover)item.cover=cover;
+  drafts[item.id]=item;
+  const saved=store.set('drafts',drafts);
+  $('#editor').close();
+  if(e.submitter.value==='publish'){
+    if(await commit(put(item))){delete drafts[item.id];store.set('drafts',drafts);render()}
+  }else{say(saved?'草稿已存在這台裝置。':'草稿無法保存，重新整理會消失。');render()}
+};
+$('#cancel').onclick=()=>$('#editor').close();
+$('#add').onclick=()=>openEditor();
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}};
+$('#clear').onclick=()=>{['#region','#year','#q','#status'].forEach(s=>$(s).value='');tab='全部作品';render()};
+['#status','#region','#year','#q','#simple'].forEach(s=>$(s).oninput=render);
+$('#grid').onclick=async e=>{
+  const b=e.target, id=b.dataset.edit||b.dataset.del;if(!id)return;
+  if(b.dataset.edit)return openEditor(drafts[id]||data.items.find(i=>i.id===id));
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次刪除';return}
+  if(data.items.some(i=>i.id===id)&&!await commit(d=>d.items=d.items.filter(i=>i.id!==id)))return;
+  delete drafts[id];store.set('drafts',drafts);render();
+};
+$('#saveHero').onclick=()=>{const tag=$('#gIn').value,title=$('#tIn').value,desc=$('#dIn').value;commit(d=>Object.assign(d,{tag,title,desc}))};
+$('#admin').onclick=()=>{
+  if(admin){admin=false;gh=null;say('');return render()}
+  const saved=store.get('repo',{});$('#owner').value=saved.owner||'';$('#repo').value=saved.repo||'';
+  $('#login').returnValue='';$('#login').showModal();
+};
+$('#login').onclose=async()=>{
+  if($('#login').returnValue!=='ok')return;
+  const owner=$('#owner').value.trim(),repo=$('#repo').value.trim(),token=$('#token').value.trim();
+  $('#token').value='';
+  try{
+    if(owner||repo||token){gh={owner,repo,token};data=(await pull()).data;store.set('repo',{owner,repo})}
+    admin=true;$('#gIn').value=data.tag??sample.tag;$('#tIn').value=data.title;$('#dIn').value=data.desc;say('');
+  }catch(e){gh=null;say('登入失敗，請確認三個欄位是否正確。')}
+  render();
+};
+(async()=>{
+  try{const r=await fetch('data.json',{cache:'no-store'});if(!r.ok)throw 0;data=await r.json()}
+  catch{data=store.get('demo',sample)}
+  render();
+})();
+</script>
+</body>
+</html>
